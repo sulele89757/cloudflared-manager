@@ -113,8 +113,14 @@ def create_app(
         }
         return f"{labels.get(result.state, result.state)}：{result.message}"
 
+    def refresh_tunnel_status():
+        tunnel_status["current"] = load_tunnel_status(
+            settings.cloudflared_config_file, credentials_path, settings.tunnel_id
+        )
+        return tunnel_status["current"]
+
     def require_ready() -> None:
-        status = tunnel_status["current"]
+        status = refresh_tunnel_status()
         if not status.ready:
             raise HTTPException(
                 status_code=409, detail=status.reason or "tunnel is not ready"
@@ -129,11 +135,11 @@ def create_app(
 
     @app.get("/api/tunnel/status")
     def tunnel_status_endpoint() -> dict:
-        return asdict(tunnel_status["current"])
+        return asdict(refresh_tunnel_status())
 
     @app.post("/api/status/recheck")
     def recheck_status() -> dict:
-        tunnel_status["current"] = load_tunnel_status(
+        tunnel_status["current"] = ensure_config(
             settings.cloudflared_config_file, credentials_path, settings.tunnel_id
         )
         return asdict(tunnel_status["current"])

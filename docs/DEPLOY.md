@@ -113,7 +113,7 @@ Proxied: 开
 ```
 
 6. 验证 `cloudflared/config.yml` 的 catch-all 前出现新 ingress 规则。
-7. 验证 `other-tunnel` 容器已重建。
+7. 验证 `cloudflared` 容器已重建。
 8. 外网访问 `https://test.685881.xyz/` 成功。
 
 ## 6. 删除路由验收
