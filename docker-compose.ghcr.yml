@@ -1,23 +1,4 @@
 services:
-  cloudflared-manager:
-    image: ${CLOUDFLARED_MANAGER_IMAGE:-ghcr.io/sulele89757/cloudflared-manager}:${CLOUDFLARED_MANAGER_IMAGE_TAG:-latest}
-    container_name: cloudflared-manager
-    restart: unless-stopped
-    user: "0:0"
-    env_file: .env
-    ports:
-      - "127.0.0.1:8066:8066"
-    volumes:
-      - ./data:/app/data
-      - ./cloudflared:/app/cloudflared:rw
-      - /var/run/docker.sock:/var/run/docker.sock
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8066/api/session', timeout=3)"]
-      interval: 10s
-      timeout: 5s
-      retries: 3
-      start_period: 5s
-
   cloudflared:
     image: cloudflare/cloudflared:latest
     container_name: cloudflared
@@ -28,3 +9,24 @@ services:
       - ./cloudflared:/etc/cloudflared:ro
     extra_hosts:
       - "host.docker.internal:host-gateway"
+
+  cloudflared-manager:
+    image: ${CLOUDFLARED_MANAGER_IMAGE:-ghcr.io/sulele89757/cloudflared-manager}:${CLOUDFLARED_MANAGER_IMAGE_TAG:-latest}
+    container_name: cloudflared-manager
+    restart: unless-stopped
+    user: "0:0"
+    env_file: .env
+    depends_on:
+      - cloudflared
+    ports:
+      - "8066:8066"
+    volumes:
+      - ./data:/app/data
+      - ./cloudflared:/app/cloudflared:rw
+      - /var/run/docker.sock:/var/run/docker.sock
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8066/api/session', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
