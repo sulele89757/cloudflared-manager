@@ -10,8 +10,8 @@ def test_ghcr_compose_exists_and_uses_ghcr_image():
     assert COMPOSE.is_file()
     text = COMPOSE.read_text(encoding="utf-8")
     assert "build:" not in text
-    assert "ghcr.io/sulele89757/cloudflared-manager:latest" in text
-    assert "${CLOUDFLARED_MANAGER_IMAGE:-ghcr.io/sulele89757/cloudflared-manager:latest}" in text
+    assert "${CLOUDFLARED_MANAGER_IMAGE:-ghcr.io/sulele89757/cloudflared-manager}" in text
+    assert ":${CLOUDFLARED_MANAGER_IMAGE_TAG:-latest}" in text
 
 
 def test_ghcr_compose_keeps_required_mounts_and_ports():

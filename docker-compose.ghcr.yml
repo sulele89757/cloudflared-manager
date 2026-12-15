@@ -1,6 +1,6 @@
 services:
   cloudflared-manager:
-    image: ${CLOUDFLARED_MANAGER_IMAGE:-ghcr.io/sulele89757/cloudflared-manager:latest}
+    image: ${CLOUDFLARED_MANAGER_IMAGE:-ghcr.io/sulele89757/cloudflared-manager}:${CLOUDFLARED_MANAGER_IMAGE_TAG:-latest}
     container_name: cloudflared-manager
     restart: unless-stopped
     user: "0:0"
