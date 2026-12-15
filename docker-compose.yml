@@ -1,0 +1,18 @@
+services:
+  cloudflared-manager:
+    build: .
+    container_name: cloudflared-manager
+    restart: unless-stopped
+    user: "0:0"
+    env_file: .env
+    ports:
+      - "127.0.0.1:8066:8066"
+    volumes:
+      - ./data:/app/data
+      - /vol1/1000/docker/other-services:/host/cloudflared:rw
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      CLOUDFLARED_PROJECT_DIR: /host/cloudflared
+      CLOUDFLARED_COMPOSE_FILE: /host/cloudflared/docker-compose.yml
+      CLOUDFLARED_CONFIG_FILE: /host/cloudflared/cloudflared/config.yml
+      CLOUDFLARED_CONTAINER: other-tunnel
