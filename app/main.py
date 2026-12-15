@@ -21,7 +21,7 @@ from .auth import (
     verify_password,
 )
 from .cloudflare_api import CloudflareClient
-from .config import Settings
+from .config import Settings, load_settings
 from .config_editor import Route, parse_routes
 from .docker_ctl import DockerController
 from .operations import OperationService
@@ -51,10 +51,12 @@ class RoutePayload(BaseModel):
 
 
 def create_app(
-    settings: Settings,
+    settings: Settings | None = None,
     cf: CloudflareClient | Any = None,
     docker: DockerController | Any = None,
 ) -> FastAPI:
+    if settings is None:
+        settings = load_settings()
     settings.data_dir.mkdir(parents=True, exist_ok=True)
     sessions = SessionManager(load_or_create_session_secret(settings.data_dir))
     cf = cf or CloudflareClient(settings.cf_zone_name, settings.cf_api_token)

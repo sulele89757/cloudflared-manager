@@ -70,6 +70,18 @@ def make_app(tmp_path: Path):
     return create_app(settings, cf=cf, docker=FakeDocker()), cf
 
 
+def test_create_app_can_be_used_as_factory(monkeypatch, tmp_path: Path):
+    monkeypatch.setenv("CF_API_TOKEN", "token")
+    monkeypatch.setenv("PANEL_SETUP_TOKEN", "setup-token")
+    monkeypatch.setenv("CF_ZONE_NAME", "685881.xyz")
+    monkeypatch.setenv("TUNNEL_ID", "1187d18f-6ae0-41a1-bb0a-ba6df0b4e5c7")
+    monkeypatch.setenv("DATA_DIR", str(tmp_path / "data"))
+
+    app = create_app()
+
+    assert any(route.path == "/api/session" for route in app.routes)
+
+
 def test_routes_requires_auth(tmp_path):
     app, _ = make_app(tmp_path)
     with TestClient(app) as client:
