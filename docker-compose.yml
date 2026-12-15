@@ -9,13 +9,8 @@ services:
       - "127.0.0.1:8066:8066"
     volumes:
       - ./data:/app/data
-      - ${CLOUDFLARED_PROJECT_DIR}:${CLOUDFLARED_PROJECT_DIR}:rw
+      - ./cloudflared:/app/cloudflared:rw
       - /var/run/docker.sock:/var/run/docker.sock
-    environment:
-      CLOUDFLARED_PROJECT_DIR: ${CLOUDFLARED_PROJECT_DIR}
-      CLOUDFLARED_COMPOSE_FILE: ${CLOUDFLARED_PROJECT_DIR}/docker-compose.yml
-      CLOUDFLARED_CONFIG_FILE: ${CLOUDFLARED_PROJECT_DIR}/cloudflared/config.yml
-      CLOUDFLARED_CONTAINER: cloudflared
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8066/api/session', timeout=3)"]
       interval: 10s

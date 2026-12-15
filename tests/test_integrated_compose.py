@@ -24,7 +24,8 @@ def test_local_compose_has_manager_and_cloudflared():
 
 def test_manager_mounts_project_dir_at_same_path():
     text = Path("docker-compose.ghcr.yml").read_text(encoding="utf-8")
-    assert "${CLOUDFLARED_PROJECT_DIR}:${CLOUDFLARED_PROJECT_DIR}:rw" in text
+    assert "./cloudflared:/app/cloudflared:rw" in text
+    assert "CLOUDFLARED_PROJECT_DIR" not in text
 
 
 def test_cloudflared_uses_project_config():

@@ -4,8 +4,7 @@ from pathlib import Path
 from app.docker_ctl import DockerController
 
 
-def test_recreate_uses_fixed_command(monkeypatch):
-    compose_file = Path("/srv/other/docker-compose.yml")
+def test_recreate_restarts_named_container(monkeypatch):
     captured = {}
 
     def fake_run(args, **kwargs):
@@ -13,19 +12,14 @@ def test_recreate_uses_fixed_command(monkeypatch):
         return subprocess.CompletedProcess(args, 0, "recreated\n", "")
 
     monkeypatch.setattr("app.docker_ctl.subprocess.run", fake_run)
-    ctl = DockerController(compose_file, "other-tunnel")
+    ctl = DockerController(Path("docker-compose.yml"), "cloudflared")
 
     result = ctl.recreate()
 
     assert result.ok is True
     assert captured["args"] == [
         "docker",
-        "compose",
-        "-f",
-        str(compose_file),
-        "up",
-        "-d",
-        "--force-recreate",
+        "restart",
         "cloudflared",
     ]
 
