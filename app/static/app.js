@@ -1,4 +1,4 @@
-const state = { routes: [], editing: null };
+const state = { routes: [], editing: null, confirmAction: null };
 
 async function api(path, options = {}) {
   const response = await fetch(path, {
@@ -10,7 +10,12 @@ async function api(path, options = {}) {
     throw new Error("not authenticated");
   }
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.detail || "request failed");
+  if (!response.ok) {
+    const detail = typeof data.detail === "string"
+      ? data.detail
+      : data.detail?.message || JSON.stringify(data.detail || data);
+    throw new Error(detail);
+  }
   return data;
 }
 
@@ -92,7 +97,20 @@ async function previewPlan() {
 function openDelete(hostname) {
   const dialog = document.getElementById("confirm-dialog");
   document.getElementById("confirm-detail").textContent = `将删除 ${hostname} 的 ingress 规则与 DNS 记录，并重建 cloudflared。`;
-  state.editing = { hostname, deleting: true };
+  state.confirmAction = async () => {
+    await api(`/api/routes/${encodeURIComponent(hostname)}`, { method: "DELETE" });
+    toast("已删除");
+    await loadRoutes();
+    await loadAudit();
+  };
+  dialog.showModal();
+}
+
+function openConfirm(title, detail, action) {
+  const dialog = document.getElementById("confirm-dialog");
+  document.getElementById("confirm-title").textContent = title;
+  document.getElementById("confirm-detail").textContent = detail;
+  state.confirmAction = action;
   dialog.showModal();
 }
 
@@ -180,29 +198,35 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   document.getElementById("confirm-dialog").addEventListener("close", async () => {
-    if (document.getElementById("confirm-dialog").returnValue !== "delete" || !state.editing?.deleting) return;
+    const action = state.confirmAction;
+    state.confirmAction = null;
+    if (document.getElementById("confirm-dialog").returnValue !== "delete" || !action) return;
     try {
-      await api(`/api/routes/${encodeURIComponent(state.editing.hostname)}`, { method: "DELETE" });
-      toast("已删除");
-      await loadRoutes();
-      await loadAudit();
+      await action();
     } catch (err) {
       toast(err.message);
     } finally {
-      state.editing = null;
       document.getElementById("confirm-dialog").returnValue = "";
     }
   });
 
-  document.getElementById("restart-service").onclick = async () => {
-    await api("/api/service/restart", { method: "POST" });
-    toast("已重建服务");
-    await loadRoutes();
-  };
-  document.getElementById("rollback-last").onclick = async () => {
-    await api("/api/rollback/last", { method: "POST" });
-    toast("已回滚");
-    await loadRoutes();
-    await loadAudit();
-  };
+  document.getElementById("restart-service").onclick = () => openConfirm(
+    "重建服务？",
+    "将强制重建 cloudflared 容器。",
+    async () => {
+      await api("/api/service/restart", { method: "POST" });
+      toast("已重建服务");
+      await loadRoutes();
+    }
+  );
+  document.getElementById("rollback-last").onclick = () => openConfirm(
+    "回滚上一次操作？",
+    "将恢复上一次操作前的 config 与精确管理的 DNS 记录，并重建容器。",
+    async () => {
+      await api("/api/rollback/last", { method: "POST" });
+      toast("已回滚");
+      await loadRoutes();
+      await loadAudit();
+    }
+  );
 });

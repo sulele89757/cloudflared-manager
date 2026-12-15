@@ -9,7 +9,7 @@ from typing import Any
 
 from .audit import AuditLog
 from .cloudflare_api import DnsRecord, DnsSnapshot
-from .config_editor import Route, delete_route, upsert_route
+from .config_editor import Route, delete_route, rename_route, upsert_route
 from .docker_ctl import CommandResult
 
 
@@ -41,13 +41,14 @@ class OperationService:
         docker: Any,
         journal_dir: Path,
         tunnel_target: str,
+        audit: AuditLog | None = None,
     ) -> None:
         self.config_path = config_path
         self.cf = cf
         self.docker = docker
         self.journal_dir = journal_dir
         self.tunnel_target = tunnel_target
-        self.audit = AuditLog(journal_dir / "audit.log")
+        self.audit = audit or AuditLog(journal_dir / "audit.log")
 
     def _current_text(self) -> str:
         return self.config_path.read_text(encoding="utf-8")
@@ -74,7 +75,12 @@ class OperationService:
 
     def plan_update(self, old_hostname: str, route: Route) -> Plan:
         before = self._current_text()
-        after = upsert_route(before, route)
+        if old_hostname == route.hostname:
+            after = upsert_route(before, route)
+        else:
+            after = rename_route(
+                before, old_hostname, route.hostname, route.service
+            )
         actions: list[PlanAction] = []
         if old_hostname != route.hostname:
             actions.append(
@@ -130,8 +136,13 @@ class OperationService:
     def execute(self, plan: Plan) -> OperationResult:
         self.journal_dir.mkdir(parents=True, exist_ok=True)
         journal_path = self.journal_dir / f"journal-{int(time.time() * 1000)}-{uuid.uuid4().hex[:8]}.json"
+        backup_dir = self.journal_dir.parent / "backups"
+        backup_dir.mkdir(parents=True, exist_ok=True)
+        backup_path = backup_dir / f"config.yml.bak-{journal_path.stem}"
+        backup_path.write_text(plan.before_config, encoding="utf-8")
         journal: dict[str, Any] = {
             "before_config": plan.before_config,
+            "backup_path": str(backup_path),
             "dns_snapshots": [],
             "actions": [asdict(action) for action in plan.actions],
             "status": "running",

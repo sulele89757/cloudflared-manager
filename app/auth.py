@@ -69,17 +69,19 @@ def complete_setup(
     data_dir.mkdir(parents=True, exist_ok=True)
     stored_hash, salt = hash_password(password)
     path = _admin_path(data_dir)
-    path.write_text(
-        json.dumps(
-            {"password_hash": stored_hash, "salt": salt}, ensure_ascii=False, indent=2
-        )
-        + "\n",
-        encoding="utf-8",
-    )
     try:
-        path.chmod(0o600)
-    except OSError:
-        pass
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError as exc:
+        raise SetupAlreadyCompleteError("setup already complete") from exc
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write(
+            json.dumps(
+                {"password_hash": stored_hash, "salt": salt},
+                ensure_ascii=False,
+                indent=2,
+            )
+            + "\n"
+        )
 
 
 def load_or_create_session_secret(data_dir: Path) -> str:

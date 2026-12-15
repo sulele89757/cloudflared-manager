@@ -8,6 +8,8 @@ from app.operations import OperationService
 
 CONFIG = """tunnel: 1187d18f
 ingress:
+  - hostname: old.685881.xyz
+    service: http://host.docker.internal:1
   - hostname: ban.685881.xyz
     service: http://host.docker.internal:9898
   - service: http_status:404
@@ -76,6 +78,10 @@ def test_plan_update_migrates_old_hostname(tmp_path):
     )
     assert "old.685881.xyz" in plan.actions[0].description
     assert "new.685881.xyz" in plan.actions[1].description
+    assert service.execute(plan).ok is True
+    result_text = service.config_path.read_text(encoding="utf-8")
+    assert "old.685881.xyz" not in result_text
+    assert "new.685881.xyz" in result_text
 
 
 def test_dns_failure_does_not_write_config(tmp_path):

@@ -25,6 +25,7 @@ from .config import Settings
 from .config_editor import Route, parse_routes
 from .docker_ctl import DockerController
 from .operations import OperationService
+from .validation import HostnameValidationError, validate_managed_hostname
 
 
 COOKIE_NAME = "cloudflared_manager_session"
@@ -67,6 +68,7 @@ def create_app(
         docker=docker,
         journal_dir=settings.data_dir / "journal",
         tunnel_target=tunnel_target,
+        audit=audit,
     )
 
     app = FastAPI(title="Cloudflared Manager", version="0.1.0")
@@ -88,6 +90,21 @@ def create_app(
             path="/",
         )
         return response
+
+    def managed_hostname(hostname: str) -> str:
+        try:
+            return validate_managed_hostname(hostname, settings.cf_zone_name)
+        except HostnameValidationError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    def result_detail(result: Any) -> str:
+        labels = {
+            "CONFIG_APPLIED_RECREATE_FAILED": "配置已写入，重建失败",
+            "DNS_FAILED": "DNS 操作失败",
+            "CONFIG_FAILED": "配置写入失败",
+            "DOCKER_FAILED": "容器操作失败",
+        }
+        return f"{labels.get(result.state, result.state)}：{result.message}"
 
     @app.get("/api/session")
     def session_state(request: Request) -> dict:
@@ -135,7 +152,10 @@ def create_app(
         path = settings.data_dir / "admin.json"
         if not path.is_file():
             raise HTTPException(status_code=409, detail="setup not complete")
-        data = json.loads(path.read_text(encoding="utf-8"))
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise HTTPException(status_code=500, detail="admin config is corrupted") from exc
         if not verify_password(
             payload.password, str(data.get("password_hash", "")), str(data.get("salt", ""))
         ):
@@ -181,9 +201,10 @@ def create_app(
 
     @app.post("/api/routes/check")
     def check_route(payload: RoutePayload, _: str = Depends(require_user)) -> dict:
-        route = Route(payload.hostname, payload.service, {})
+        hostname = managed_hostname(payload.hostname)
+        route = Route(hostname, payload.service, {})
         plan = (
-            operations.plan_update(payload.old_hostname, route)
+            operations.plan_update(managed_hostname(payload.old_hostname), route)
             if payload.old_hostname
             else operations.plan_add(route)
         )
@@ -191,33 +212,43 @@ def create_app(
 
     @app.post("/api/routes")
     def add_route(payload: RoutePayload, _: str = Depends(require_user)) -> dict:
-        route = Route(payload.hostname, payload.service, {})
+        route = Route(managed_hostname(payload.hostname), payload.service, {})
         result = operations.execute(operations.plan_add(route))
         if not result.ok:
-            raise HTTPException(status_code=409, detail=asdict(result))
+            raise HTTPException(status_code=409, detail=result_detail(result))
         return asdict(result)
 
     @app.put("/api/routes/{hostname}")
     def update_route(
         hostname: str, payload: RoutePayload, _: str = Depends(require_user)
     ) -> dict:
-        route = Route(payload.hostname, payload.service, {})
-        result = operations.execute(operations.plan_update(hostname, route))
+        route = Route(managed_hostname(payload.hostname), payload.service, {})
+        result = operations.execute(
+            operations.plan_update(managed_hostname(hostname), route)
+        )
         if not result.ok:
-            raise HTTPException(status_code=409, detail=asdict(result))
+            raise HTTPException(status_code=409, detail=result_detail(result))
         return asdict(result)
 
     @app.delete("/api/routes/{hostname}")
     def delete_route(hostname: str, _: str = Depends(require_user)) -> dict:
-        result = operations.execute(operations.plan_delete(hostname))
+        result = operations.execute(
+            operations.plan_delete(managed_hostname(hostname))
+        )
         if not result.ok:
-            raise HTTPException(status_code=409, detail=asdict(result))
+            raise HTTPException(status_code=409, detail=result_detail(result))
         return asdict(result)
 
     @app.post("/api/dns/fix/{hostname}")
     def fix_dns(hostname: str, _: str = Depends(require_user)) -> dict:
-        cf.ensure_cname(hostname, tunnel_target)
-        audit.append("dns_fix", hostname)
+        name = managed_hostname(hostname)
+        managed = {route.hostname for route in parse_routes(
+            settings.cloudflared_config_file.read_text(encoding="utf-8")
+        )}
+        if name not in managed:
+            raise HTTPException(status_code=400, detail="hostname is not a managed route")
+        cf.ensure_cname(name, tunnel_target)
+        audit.append("dns_fix", name)
         return {"ok": True}
 
     @app.post("/api/service/restart")
@@ -232,7 +263,7 @@ def create_app(
     def rollback(_: str = Depends(require_user)) -> dict:
         result = operations.rollback_last()
         if not result.ok:
-            raise HTTPException(status_code=409, detail=asdict(result))
+            raise HTTPException(status_code=409, detail=result_detail(result))
         return asdict(result)
 
     @app.get("/api/audit")

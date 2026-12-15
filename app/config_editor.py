@@ -60,16 +60,48 @@ def parse_routes(text: str) -> list[Route]:
         if not isinstance(rule, dict):
             continue
         hostname = rule.get("hostname")
-        if not hostname:
+        if not isinstance(hostname, str) or not hostname:
             continue
         routes.append(
             Route(
-                hostname=str(hostname),
+                hostname=hostname,
                 service=str(rule.get("service", "")),
                 raw=dict(rule),
             )
         )
     return routes
+
+
+def rename_route(text: str, old_hostname: str, new_hostname: str, service: str) -> str:
+    data = _load(text)
+    ingress = _ingress(data)
+
+    existing: dict[str, Any] | None = None
+    kept: list[Any] = []
+    for rule in ingress:
+        if (
+            isinstance(rule, dict)
+            and str(rule.get("hostname", "")) == old_hostname
+            and existing is None
+        ):
+            existing = rule
+            continue
+        kept.append(rule)
+
+    if existing is None:
+        raise ConfigValidationError(f"hostname not found: {old_hostname}")
+
+    new_rule = existing
+    new_rule["hostname"] = new_hostname
+    new_rule["service"] = service
+    insert_at = _catch_all_index(kept)
+    if insert_at is None:
+        insert_at = len(kept)
+    kept.insert(insert_at, new_rule)
+    data["ingress"] = kept
+    result = _dump(data)
+    validate_config_text(result)
+    return result
 
 
 def validate_config_text(text: str) -> None:
