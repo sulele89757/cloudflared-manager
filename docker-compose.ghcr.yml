@@ -9,10 +9,30 @@ services:
       - "127.0.0.1:8066:8066"
     volumes:
       - ./data:/app/data
-      - /vol1/1000/docker/other-services:/vol1/1000/docker/other-services:rw
+      - ${CLOUDFLARED_PROJECT_DIR}:${CLOUDFLARED_PROJECT_DIR}:rw
       - /var/run/docker.sock:/var/run/docker.sock
     environment:
-      CLOUDFLARED_PROJECT_DIR: /vol1/1000/docker/other-services
-      CLOUDFLARED_COMPOSE_FILE: /vol1/1000/docker/other-services/docker-compose.yml
-      CLOUDFLARED_CONFIG_FILE: /vol1/1000/docker/other-services/cloudflared/config.yml
-      CLOUDFLARED_CONTAINER: other-tunnel
+      CLOUDFLARED_PROJECT_DIR: ${CLOUDFLARED_PROJECT_DIR}
+      CLOUDFLARED_COMPOSE_FILE: ${CLOUDFLARED_PROJECT_DIR}/docker-compose.ghcr.yml
+      CLOUDFLARED_CONFIG_FILE: ${CLOUDFLARED_PROJECT_DIR}/cloudflared/config.yml
+      CLOUDFLARED_CONTAINER: cloudflared
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8066/api/session', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: cloudflared
+    restart: unless-stopped
+    user: "0:0"
+    command: tunnel --no-autoupdate --config /etc/cloudflared/config.yml run
+    depends_on:
+      cloudflared-manager:
+        condition: service_healthy
+    volumes:
+      - ./cloudflared:/etc/cloudflared:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

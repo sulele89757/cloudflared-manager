@@ -17,7 +17,7 @@ def test_ghcr_compose_exists_and_uses_ghcr_image():
 def test_ghcr_compose_keeps_required_mounts_and_ports():
     text = COMPOSE.read_text(encoding="utf-8")
     assert "/var/run/docker.sock:/var/run/docker.sock" in text
-    assert "/vol1/1000/docker/other-services:/vol1/1000/docker/other-services:rw" in text
+    assert "${CLOUDFLARED_PROJECT_DIR}:${CLOUDFLARED_PROJECT_DIR}:rw" in text
     assert "./data:/app/data" in text
     assert "127.0.0.1:8066:8066" in text
 
