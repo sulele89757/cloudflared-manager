@@ -4,3 +4,7 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .superpowers/
+.impeccable/
+.playwright-cli/
+output/
+node_modules/

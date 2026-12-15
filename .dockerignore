@@ -1,0 +1,11 @@
+.git
+.env
+.superpowers/
+.impeccable/
+.playwright-cli/
+output/
+node_modules/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+data/

@@ -1,18 +1,26 @@
 {% extends "base.html" %}
 {% block title %}首次设置 | Cloudflared Manager{% endblock %}
 {% block body %}
-<main class="auth-page">
-  <h1>首次设置</h1>
-  <p class="subtitle">输入 .env 中的 Setup Token，然后设置管理员密码。</p>
-  <form id="setup-form" class="card form-grid">
-    <label for="setup-token">Setup Token</label>
-    <input id="setup-token" name="setup_token" type="password" required autocomplete="off">
-    <label for="password">管理员密码</label>
-    <input id="password" name="password" type="password" minlength="12" required autocomplete="new-password">
-    <label for="password-confirm">确认密码</label>
-    <input id="password-confirm" name="password_confirm" type="password" minlength="12" required autocomplete="new-password">
-    <p id="form-error" class="error" role="alert" hidden></p>
-    <button type="submit">设置密码并登录</button>
-  </form>
+<main id="main-content" tabindex="-1" class="auth-page">
+  <section class="access-panel" aria-labelledby="setup-title">
+    <h1 id="setup-title">首次设置</h1>
+    <p class="subtitle">输入 .env 中的 Setup Token，然后设置管理员密码。</p>
+    <form id="setup-form" class="form-grid" aria-labelledby="setup-title">
+      <div class="field">
+        <label class="field-label" for="setup-token">Setup Token</label>
+        <input class="form-control font-mono" id="setup-token" name="setup_token" type="password" required autocomplete="off">
+      </div>
+      <div class="field">
+        <label class="field-label" for="password">管理员密码</label>
+        <input class="form-control" id="password" name="password" type="password" minlength="12" required autocomplete="new-password">
+      </div>
+      <div class="field">
+        <label class="field-label" for="password-confirm">确认密码</label>
+        <input class="form-control" id="password-confirm" name="password_confirm" type="password" minlength="12" required autocomplete="new-password">
+      </div>
+      <p id="form-error" class="error" role="alert" hidden></p>
+      <button type="submit" class="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-link px-4 py-2 text-sm font-medium text-white hover:bg-[#245fd6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link disabled:cursor-not-allowed disabled:opacity-50">设置密码并登录</button>
+    </form>
+  </section>
 </main>
 {% endblock %}

@@ -19,7 +19,8 @@ def test_ghcr_compose_keeps_required_mounts_and_ports():
     assert "/var/run/docker.sock:/var/run/docker.sock" in text
     assert "./cloudflared:/app/cloudflared:rw" in text
     assert "./data:/app/data" in text
-    assert "127.0.0.1:8066:8066" in text
+    # The GHCR compose intentionally publishes the manager port on all interfaces.
+    assert '- "8066:8066"' in text
     assert "CLOUDFLARED_PROJECT_DIR" not in text
 
 

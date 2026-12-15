@@ -28,9 +28,13 @@ function toast(message) {
 }
 
 function dnsLabel(status) {
-  if (status === "ok") return '<span class="dns-ok">✓ Tunnel</span>';
-  if (status === "needs_fix") return '<span class="dns-fail">✗ 需修复</span>';
-  return '<span class="dns-unknown">? 未知</span>';
+  if (status === "ok") {
+    return '<span class="dns-ok inline-flex items-center gap-2"><span class="status-dot bg-state-ok" aria-hidden="true"></span><span class="dns-label">Tunnel</span></span>';
+  }
+  if (status === "needs_fix") {
+    return '<span class="dns-fail inline-flex items-center gap-2"><span class="status-dot bg-state-warn" aria-hidden="true"></span><span class="dns-label">需修复</span></span>';
+  }
+  return '<span class="dns-unknown inline-flex items-center gap-2"><span class="status-dot bg-ink/25" aria-hidden="true"></span><span class="dns-label">未知</span></span>';
 }
 
 async function loadRoutes() {

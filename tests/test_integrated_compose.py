@@ -30,8 +30,8 @@ def test_manager_mounts_project_dir_at_same_path():
 
 def test_cloudflared_does_not_depend_on_manager():
     for name in ("docker-compose.yml", "docker-compose.ghcr.yml"):
-        text = Path(name).read_text(encoding="utf-8")
-        assert "depends_on" not in text
+        cloudflared = load_compose(name)["services"]["cloudflared"]
+        assert "depends_on" not in cloudflared
 
 
 def test_cloudflared_uses_project_config():

@@ -1,0 +1,13 @@
+{
+  "name": "cloudflared-manager-ui",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Build-time Tailwind CSS toolchain for Cloudflared Manager",
+  "scripts": {
+    "build": "tailwindcss -i ./app/static/tailwind.css -o ./app/static/style.css --minify",
+    "watch": "tailwindcss -i ./app/static/tailwind.css -o ./app/static/style.css --watch"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.19"
+  }
+}
