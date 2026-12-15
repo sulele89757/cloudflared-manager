@@ -156,6 +156,42 @@ def test_migration_doc_stop_before_start_order():
     assert stop < start
 
 
+def test_malformed_yaml_returns_blocked(tmp_path):
+    credentials = tmp_path / f"{TUNNEL_ID}.json"
+    credentials.write_text(json.dumps({"TunnelID": TUNNEL_ID}), encoding="utf-8")
+    config = tmp_path / "config.yml"
+    config.write_text("tunnel: [\n", encoding="utf-8")
+    status = load_tunnel_status(config, credentials, TUNNEL_ID)
+    assert status.ready is False
+    assert "config" in status.reason.lower()
+
+
+def test_config_write_oserror_returns_blocked(tmp_path, monkeypatch):
+    from app import tunnel_state
+
+    credentials = tmp_path / f"{TUNNEL_ID}.json"
+    credentials.write_text(json.dumps({"TunnelID": TUNNEL_ID}), encoding="utf-8")
+    config = tmp_path / "config.yml"
+
+    def fail_write(*args, **kwargs):
+        raise OSError("read-only")
+
+    monkeypatch.setattr(tunnel_state.Path, "write_text", fail_write)
+    status = tunnel_state.ensure_config(config, credentials, TUNNEL_ID)
+    assert status.ready is False
+    assert "写入" in status.reason
+
+
+def test_status_endpoints_available_while_blocked(tmp_path):
+    from tests.test_tunnel_status_api import make_bad_app, setup as setup_bad
+
+    with TestClient(make_bad_app(tmp_path)) as client:
+        setup_bad(client)
+        assert client.get("/api/tunnel/status").status_code == 200
+        assert client.post("/api/status/recheck").status_code == 200
+        assert client.post("/api/logout").status_code == 200
+
+
 def test_recheck_button_is_in_topbar(tmp_path):
     from tests.test_ui import make_app
 
