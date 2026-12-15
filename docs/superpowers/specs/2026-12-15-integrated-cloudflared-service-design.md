@@ -107,6 +107,7 @@ docker-compose.ghcr.yml
 
 - `cloudflared`
   - image：`cloudflare/cloudflared:latest`，建议固定版本以便复现
+  - `container_name: cloudflared`（固定名称，供 `docker inspect` 与 UI 状态使用）
   - `restart: unless-stopped`
   - `command: tunnel --no-autoupdate --config /etc/cloudflared/config.yml run`
   - mounts：
@@ -145,11 +146,21 @@ cloudflared-manager/
   - `cloudflared/config.yml` 是否存在；
   - credentials JSON 是否存在；
   - `TUNNEL_ID` 与 credentials 中 ID 是否一致；
-  - 不一致时在 UI 显示明确阻塞原因，禁止写操作。
+  - `config.yml` 中的 `tunnel` 是否等于 `TUNNEL_ID`；
+  - `config.yml` 中的 `credentials-file` 是否指向 `/etc/cloudflared/<TUNNEL_ID>.json`；
+  - 任一不一致时在 UI 显示明确阻塞原因，禁止隧道相关写操作。
+
+`TUNNEL_ID`、credentials JSON、`config.yml` 三者必须全部一致。仅凭 `.env` 的 `TUNNEL_ID` 不够；如果复制来的 config 指向别的隧道，必须阻止写操作，避免 DNS 指向 A 隧道而 cloudflared 连到 B 隧道。
+
+校验失败时：
+
+- 登录、登出、首次设置、读取状态、重新检测始终允许；
+- 路由新增/编辑/删除、DNS 修复、服务重建、回滚全部禁用；
+- UI 顶部显示阻塞原因，并提示修正 `cloudflared/` 下的文件或 `.env` 后点“重新检测”。
 
 ### 4.4 config.yml 初始化规则
 
-如果 `cloudflared/config.yml` 不存在，manager 可生成最小模板：
+如果 `cloudflared/config.yml` 不存在，且 credentials JSON 存在并且其中 `TunnelID` 等于 `.env` 的 `TUNNEL_ID`，manager 启动时自动生成最小模板：
 
 ```yaml
 tunnel: <TUNNEL_ID>
@@ -159,7 +170,7 @@ ingress:
   - service: http_status:404
 ```
 
-生成后仍需用户确认 credentials 文件存在。
+如果 credentials 缺失或 ID 不一致，不生成 config，UI 显示阻塞原因。cloudflared 容器此时可能反复重启，用户补齐文件后通过 UI 的“重新检测”恢复。
 
 ### 4.5 DNS 规则
 
