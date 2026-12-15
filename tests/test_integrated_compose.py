@@ -28,8 +28,13 @@ def test_manager_mounts_project_dir_at_same_path():
     assert "CLOUDFLARED_PROJECT_DIR" not in text
 
 
+def test_cloudflared_does_not_depend_on_manager():
+    for name in ("docker-compose.yml", "docker-compose.ghcr.yml"):
+        text = Path(name).read_text(encoding="utf-8")
+        assert "depends_on" not in text
+
+
 def test_cloudflared_uses_project_config():
     text = Path("docker-compose.ghcr.yml").read_text(encoding="utf-8")
     assert "./cloudflared:/etc/cloudflared:ro" in text
     assert "host.docker.internal:host-gateway" in text
-    assert "condition: service_healthy" in text
