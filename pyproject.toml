@@ -15,3 +15,6 @@ test = ["pytest"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+filterwarnings = [
+  "ignore:The 'app' shortcut is now deprecated.*:DeprecationWarning",
+]
