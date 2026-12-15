@@ -56,22 +56,11 @@ def load_settings(env_file: Path | None = None) -> Settings:
         cf_api_token=cf_api_token,
         cf_zone_name=value("CF_ZONE_NAME", "685881.xyz"),
         panel_setup_token=panel_setup_token,
-        cloudflared_project_dir=Path(
-            value("CLOUDFLARED_PROJECT_DIR", "/vol1/1000/docker/cloudflared-manager")
-        ),
-        cloudflared_compose_file=Path(
-            value(
-                "CLOUDFLARED_COMPOSE_FILE",
-                "/vol1/1000/docker/cloudflared-manager/docker-compose.ghcr.yml",
-            )
-        ),
-        cloudflared_config_file=Path(
-            value(
-                "CLOUDFLARED_CONFIG_FILE",
-                "/vol1/1000/docker/cloudflared-manager/cloudflared/config.yml",
-            )
-        ),
-        cloudflared_container=value("CLOUDFLARED_CONTAINER", "cloudflared"),
+        # 二合一项目：路径固定为容器内路径，由 compose bind mount 提供。
+        cloudflared_project_dir=Path("/app/cloudflared"),
+        cloudflared_compose_file=Path("/app/docker-compose.yml"),
+        cloudflared_config_file=Path("/app/cloudflared/config.yml"),
+        cloudflared_container="cloudflared",
         tunnel_id=value(
             "TUNNEL_ID", "1187d18f-6ae0-41a1-bb0a-ba6df0b4e5c7"
         ),

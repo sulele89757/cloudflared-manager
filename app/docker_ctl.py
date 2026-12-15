@@ -50,14 +50,5 @@ class DockerController:
 
     def recreate(self) -> CommandResult:
         return self._run(
-            [
-                "docker",
-                "compose",
-                "-f",
-                str(self._compose_file),
-                "up",
-                "-d",
-                "--force-recreate",
-                "cloudflared",
-            ]
+            ["docker", "restart", self._container_name]
         )

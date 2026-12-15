@@ -126,7 +126,8 @@ def test_settings_defaults_use_integrated_paths(monkeypatch, tmp_path):
         "CF_API_TOKEN=token\nPANEL_SETUP_TOKEN=setup\n", encoding="utf-8"
     )
     settings = load_settings(tmp_path / ".env")
-    assert settings.cloudflared_project_dir == Path("/vol1/1000/docker/cloudflared-manager")
+    assert settings.cloudflared_project_dir == Path("/app/cloudflared")
+    assert settings.cloudflared_config_file == Path("/app/cloudflared/config.yml")
     assert settings.cloudflared_container == "cloudflared"
 
 

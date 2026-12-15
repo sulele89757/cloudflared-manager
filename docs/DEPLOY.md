@@ -25,16 +25,11 @@ vi .env
 CF_API_TOKEN=你的Cloudflare API Token
 CF_ZONE_NAME=685881.xyz
 PANEL_SETUP_TOKEN=一个随机长字符串
-
-CLOUDFLARED_PROJECT_DIR=/vol1/1000/docker/cloudflared-manager
-CLOUDFLARED_COMPOSE_FILE=/vol1/1000/docker/cloudflared-manager/docker-compose.ghcr.yml
-CLOUDFLARED_CONFIG_FILE=/vol1/1000/docker/cloudflared-manager/cloudflared/config.yml
-CLOUDFLARED_CONTAINER=cloudflared
 TUNNEL_ID=1187d18f-6ae0-41a1-bb0a-ba6df0b4e5c7
 PORT=8066
 ```
 
-项目目录会挂到容器内相同绝对路径，确保 compose 里的相对 bind mount 能按宿主路径解析。
+不需要配置任何 cloudflared 目录路径。管理器会固定读写容器内的 `/app/cloudflared/config.yml`，对应宿主项目目录下的 `./cloudflared/config.yml`；cloudflared 服务也只读取本项目的 `./cloudflared/`。
 
 ## 3. 启动
 
