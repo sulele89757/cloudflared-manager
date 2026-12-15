@@ -25,6 +25,7 @@ from .config import Settings
 from .config_editor import Route, parse_routes
 from .docker_ctl import DockerController
 from .operations import OperationService
+from .tunnel_state import ensure_config, load_tunnel_status
 from .validation import HostnameValidationError, validate_managed_hostname
 
 
@@ -62,6 +63,12 @@ def create_app(
     )
     tunnel_target = f"{settings.tunnel_id}.cfargotunnel.com"
     audit = AuditLog(settings.data_dir / "audit.log")
+    credentials_path = settings.cloudflared_config_file.parent / (
+        f"{settings.tunnel_id}.json"
+    )
+    tunnel_status = {"current": ensure_config(
+        settings.cloudflared_config_file, credentials_path, settings.tunnel_id
+    )}
     operations = OperationService(
         config_path=settings.cloudflared_config_file,
         cf=cf,
@@ -106,12 +113,36 @@ def create_app(
         }
         return f"{labels.get(result.state, result.state)}：{result.message}"
 
+    def refresh_tunnel_status():
+        tunnel_status["current"] = load_tunnel_status(
+            settings.cloudflared_config_file, credentials_path, settings.tunnel_id
+        )
+        return tunnel_status["current"]
+
+    def require_ready() -> None:
+        status = refresh_tunnel_status()
+        if not status.ready:
+            raise HTTPException(
+                status_code=409, detail=status.reason or "tunnel is not ready"
+            )
+
     @app.get("/api/session")
     def session_state(request: Request) -> dict:
         return {
             "authenticated": bool(sessions.verify(request.cookies.get(COOKIE_NAME, ""))),
             "setup_complete": is_setup_complete(settings.data_dir),
         }
+
+    @app.get("/api/tunnel/status")
+    def tunnel_status_endpoint() -> dict:
+        return asdict(refresh_tunnel_status())
+
+    @app.post("/api/status/recheck")
+    def recheck_status() -> dict:
+        tunnel_status["current"] = ensure_config(
+            settings.cloudflared_config_file, credentials_path, settings.tunnel_id
+        )
+        return asdict(tunnel_status["current"])
 
     @app.get("/")
     def index_page(request: Request):
@@ -171,7 +202,12 @@ def create_app(
     @app.get("/api/routes")
     def routes(_: str = Depends(require_user)) -> dict:
         items = []
-        for route in parse_routes(settings.cloudflared_config_file.read_text(encoding="utf-8")):
+        config_text = (
+            settings.cloudflared_config_file.read_text(encoding="utf-8")
+            if settings.cloudflared_config_file.is_file()
+            else ""
+        )
+        for route in parse_routes(config_text):
             try:
                 records = cf.get_records(route.hostname)
                 dns_status = (
@@ -211,7 +247,11 @@ def create_app(
         return {"actions": [asdict(action) for action in plan.actions]}
 
     @app.post("/api/routes")
-    def add_route(payload: RoutePayload, _: str = Depends(require_user)) -> dict:
+    def add_route(
+        payload: RoutePayload,
+        _: str = Depends(require_user),
+        __: None = Depends(require_ready),
+    ) -> dict:
         route = Route(managed_hostname(payload.hostname), payload.service, {})
         result = operations.execute(operations.plan_add(route))
         if not result.ok:
@@ -220,7 +260,10 @@ def create_app(
 
     @app.put("/api/routes/{hostname}")
     def update_route(
-        hostname: str, payload: RoutePayload, _: str = Depends(require_user)
+        hostname: str,
+        payload: RoutePayload,
+        _: str = Depends(require_user),
+        __: None = Depends(require_ready),
     ) -> dict:
         route = Route(managed_hostname(payload.hostname), payload.service, {})
         result = operations.execute(
@@ -231,7 +274,11 @@ def create_app(
         return asdict(result)
 
     @app.delete("/api/routes/{hostname}")
-    def delete_route(hostname: str, _: str = Depends(require_user)) -> dict:
+    def delete_route(
+        hostname: str,
+        _: str = Depends(require_user),
+        __: None = Depends(require_ready),
+    ) -> dict:
         result = operations.execute(
             operations.plan_delete(managed_hostname(hostname))
         )
@@ -240,7 +287,11 @@ def create_app(
         return asdict(result)
 
     @app.post("/api/dns/fix/{hostname}")
-    def fix_dns(hostname: str, _: str = Depends(require_user)) -> dict:
+    def fix_dns(
+        hostname: str,
+        _: str = Depends(require_user),
+        __: None = Depends(require_ready),
+    ) -> dict:
         name = managed_hostname(hostname)
         managed = {route.hostname for route in parse_routes(
             settings.cloudflared_config_file.read_text(encoding="utf-8")
@@ -252,7 +303,9 @@ def create_app(
         return {"ok": True}
 
     @app.post("/api/service/restart")
-    def restart(_: str = Depends(require_user)) -> dict:
+    def restart(
+        _: str = Depends(require_user), __: None = Depends(require_ready)
+    ) -> dict:
         result = docker.recreate()
         if not result.ok:
             raise HTTPException(status_code=409, detail=result.stderr)
@@ -260,7 +313,9 @@ def create_app(
         return {"ok": True}
 
     @app.post("/api/rollback/last")
-    def rollback(_: str = Depends(require_user)) -> dict:
+    def rollback(
+        _: str = Depends(require_user), __: None = Depends(require_ready)
+    ) -> dict:
         result = operations.rollback_last()
         if not result.ok:
             raise HTTPException(status_code=409, detail=result_detail(result))

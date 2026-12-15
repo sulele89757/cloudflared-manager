@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import httpx
@@ -11,7 +12,10 @@ from app.main import create_app
 from app.validation import HostnameValidationError, validate_managed_hostname
 
 
-CONFIG = """tunnel: test
+TUNNEL_ID = "1187d18f-6ae0-41a1-bb0a-ba6df0b4e5c7"
+CREDENTIALS_FILE = f"/etc/cloudflared/{TUNNEL_ID}.json"
+CONFIG = f"""tunnel: {TUNNEL_ID}
+credentials-file: {CREDENTIALS_FILE}
 ingress:
   - hostname: old.685881.xyz
     service: http://host.docker.internal:1
@@ -60,6 +64,9 @@ def make_settings(tmp_path: Path):
     data_dir.mkdir()
     config_path = tmp_path / "config.yml"
     config_path.write_text(CONFIG, encoding="utf-8")
+    (tmp_path / f"{TUNNEL_ID}.json").write_text(
+        json.dumps({"TunnelID": TUNNEL_ID, "AccountTag": "acct"}), encoding="utf-8"
+    )
     return Settings(
         cf_api_token="token",
         cf_zone_name="685881.xyz",

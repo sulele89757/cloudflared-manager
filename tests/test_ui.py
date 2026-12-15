@@ -43,6 +43,13 @@ def test_setup_page_returns_html(tmp_path):
     assert "Setup Token" in response.text
 
 
+def test_index_has_tunnel_status_banner(tmp_path):
+    with TestClient(make_app(tmp_path)) as client:
+        response = client.get("/")
+    assert 'id="tunnel-status-banner"' in response.text
+    assert 'id="recheck-tunnel"' in response.text
+
+
 def test_login_page_returns_html(tmp_path):
     with TestClient(make_app(tmp_path)) as client:
         response = client.get("/login")

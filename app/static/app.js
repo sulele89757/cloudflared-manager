@@ -1,4 +1,4 @@
-const state = { routes: [], editing: null, confirmAction: null };
+const state = { routes: [], editing: null, confirmAction: null, tunnelReady: false };
 
 async function api(path, options = {}) {
   const response = await fetch(path, {
@@ -57,6 +57,28 @@ async function loadRoutes() {
   }
   const status = document.getElementById("container-status");
   if (status) status.textContent = `容器状态：${data.container_running ? "运行中" : "未运行"}`;
+  applyTunnelState();
+}
+
+function applyTunnelState() {
+  const disabled = !state.tunnelReady;
+  for (const id of ["add-route", "restart-service", "rollback-last"]) {
+    const button = document.getElementById(id);
+    if (button) button.disabled = disabled;
+  }
+  document.querySelectorAll("#route-body button").forEach((button) => {
+    button.disabled = disabled;
+  });
+}
+
+async function loadTunnelStatus() {
+  const data = await api("/api/tunnel/status");
+  state.tunnelReady = Boolean(data.ready);
+  const banner = document.getElementById("tunnel-status-banner");
+  const reason = document.getElementById("tunnel-status-reason");
+  if (banner) banner.hidden = state.tunnelReady;
+  if (reason) reason.textContent = state.tunnelReady ? "" : (data.reason || "隧道配置不可用");
+  applyTunnelState();
 }
 
 function escapeHtml(value) {
@@ -168,8 +190,20 @@ document.addEventListener("DOMContentLoaded", () => {
     return;
   }
 
+  loadTunnelStatus().catch(() => {});
   loadRoutes().catch(() => {});
   loadAudit().catch(() => {});
+
+  document.getElementById("recheck-tunnel").onclick = async () => {
+    try {
+      await api("/api/status/recheck", { method: "POST" });
+      await loadTunnelStatus();
+      await loadRoutes();
+      toast("已重新检测");
+    } catch (err) {
+      toast(err.message);
+    }
+  };
 
   document.getElementById("add-route").onclick = () => openEditor();
   document.getElementById("editor-cancel").onclick = () => document.getElementById("editor-dialog").close();
