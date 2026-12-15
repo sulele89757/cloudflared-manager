@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Cloudflared Manager{% endblock %}
+{% block body %}
+<header class="topbar">
+  <h1>Cloudflared Manager</h1>
+  <div class="topbar-status">
+    <span>隧道：<code>{{ tunnel_id }}</code></span>
+    <span id="container-status" class="status">容器状态：未确认</span>
+  </div>
+  <div class="topbar-actions">
+    <button type="button" id="add-route">新增路由</button>
+    <button type="button" id="restart-service">重建服务</button>
+    <button type="button" id="rollback-last">回滚上一次</button>
+  </div>
+</header>
+
+<main>
+  <section aria-labelledby="routes-caption">
+    <h2 class="visually-hidden" id="routes-heading">路由列表</h2>
+    <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="routes-caption">
+      <table>
+        <caption id="routes-caption">当前路由与 DNS 状态</caption>
+        <thead>
+          <tr>
+            <th scope="col">域名</th>
+            <th scope="col">内网地址</th>
+            <th scope="col">DNS</th>
+            <th scope="col">操作</th>
+          </tr>
+        </thead>
+        <tbody id="route-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <details class="audit-panel">
+    <summary>执行日志</summary>
+    <ul id="audit-list"></ul>
+  </details>
+</main>
+
+<dialog id="editor-dialog" aria-labelledby="editor-title">
+  <h1 id="editor-title">新增路由</h1>
+  <form id="editor-form" class="form-grid">
+    <input type="hidden" id="old-hostname" name="old_hostname">
+    <label for="hostname">域名</label>
+    <input id="hostname" name="hostname" type="text" required autofocus>
+    <label for="service">内网地址</label>
+    <input id="service" name="service" type="text" required placeholder="http://host.docker.internal:8080">
+    <div class="fixed-note">
+      <p>保存时会固定执行：更新 config.yml → 同步 DNS CNAME → 重建 cloudflared。</p>
+      <ol id="plan-preview"></ol>
+    </div>
+    <p id="editor-error" class="error" role="alert" hidden></p>
+    <menu>
+      <button type="button" id="editor-cancel" value="cancel">取消</button>
+      <button type="submit" id="editor-submit">检查并执行</button>
+    </menu>
+  </form>
+</dialog>
+
+<dialog id="confirm-dialog" aria-labelledby="confirm-title">
+  <h1 id="confirm-title">确认删除？</h1>
+  <p id="confirm-detail"></p>
+  <form method="dialog">
+    <menu>
+      <button value="cancel" autofocus>取消</button>
+      <button id="confirm-delete" value="delete">删除</button>
+    </menu>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+{% endblock %}

@@ -3,4 +3,5 @@ uvicorn[standard]
 python-dotenv
 ruamel.yaml
 httpx
+jinja2
 pytest

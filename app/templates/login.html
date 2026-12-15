@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}登录 | Cloudflared Manager{% endblock %}
+{% block body %}
+<main class="auth-page">
+  <h1>登录</h1>
+  <form id="login-form" class="card form-grid">
+    <label for="password">管理员密码</label>
+    <input id="password" name="password" type="password" required autocomplete="current-password">
+    <p id="form-error" class="error" role="alert" hidden></p>
+    <button type="submit">登录</button>
+  </form>
+</main>
+{% endblock %}

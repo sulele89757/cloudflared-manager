@@ -8,6 +8,7 @@ dependencies = [
   "python-dotenv",
   "ruamel.yaml",
   "httpx",
+  "jinja2",
 ]
 
 [project.optional-dependencies]

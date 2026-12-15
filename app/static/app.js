@@ -1,0 +1,208 @@
+const state = { routes: [], editing: null };
+
+async function api(path, options = {}) {
+  const response = await fetch(path, {
+    ...options,
+    headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+  });
+  if (response.status === 401) {
+    location.href = "/login";
+    throw new Error("not authenticated");
+  }
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.detail || "request failed");
+  return data;
+}
+
+function toast(message) {
+  const el = document.getElementById("toast");
+  if (!el) return;
+  el.textContent = message;
+  el.hidden = false;
+  setTimeout(() => { el.hidden = true; }, 2500);
+}
+
+function dnsLabel(status) {
+  if (status === "ok") return '<span class="dns-ok">✓ Tunnel</span>';
+  if (status === "needs_fix") return '<span class="dns-fail">✗ 需修复</span>';
+  return '<span class="dns-unknown">? 未知</span>';
+}
+
+async function loadRoutes() {
+  const data = await api("/api/routes");
+  state.routes = data.routes || [];
+  const body = document.getElementById("route-body");
+  body.replaceChildren();
+  for (const route of state.routes) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <th scope="row">${escapeHtml(route.hostname)}</th>
+      <td>${escapeHtml(route.service)}</td>
+      <td>${dnsLabel(route.dns_status)}</td>
+      <td>
+        <button type="button" data-action="edit">编辑</button>
+        <button type="button" data-action="delete">删除</button>
+        ${route.dns_status === "ok" ? "" : '<button type="button" data-action="fix">修复 DNS</button>'}
+      </td>`;
+    tr.querySelector('[data-action="edit"]').onclick = () => openEditor(route);
+    tr.querySelector('[data-action="delete"]').onclick = () => openDelete(route.hostname);
+    const fix = tr.querySelector('[data-action="fix"]');
+    if (fix) fix.onclick = () => fixDns(route.hostname);
+    body.append(tr);
+  }
+  const status = document.getElementById("container-status");
+  if (status) status.textContent = `容器状态：${data.container_running ? "运行中" : "未运行"}`;
+}
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (ch) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[ch]));
+}
+
+function openEditor(route = null) {
+  state.editing = route;
+  const dialog = document.getElementById("editor-dialog");
+  document.getElementById("editor-title").textContent = route ? "编辑路由" : "新增路由";
+  document.getElementById("old-hostname").value = route?.hostname || "";
+  document.getElementById("hostname").value = route?.hostname || "";
+  document.getElementById("service").value = route?.service || "";
+  document.getElementById("plan-preview").replaceChildren();
+  document.getElementById("editor-error").hidden = true;
+  dialog.showModal();
+}
+
+async function previewPlan() {
+  const hostname = document.getElementById("hostname").value.trim();
+  const service = document.getElementById("service").value.trim();
+  const oldHostname = document.getElementById("old-hostname").value.trim();
+  const data = await api("/api/routes/check", {
+    method: "POST",
+    body: JSON.stringify({ hostname, service, old_hostname: oldHostname || null }),
+  });
+  const list = document.getElementById("plan-preview");
+  list.replaceChildren();
+  for (const action of data.actions || []) {
+    const li = document.createElement("li");
+    li.textContent = action.description;
+    list.append(li);
+  }
+}
+
+function openDelete(hostname) {
+  const dialog = document.getElementById("confirm-dialog");
+  document.getElementById("confirm-detail").textContent = `将删除 ${hostname} 的 ingress 规则与 DNS 记录，并重建 cloudflared。`;
+  state.editing = { hostname, deleting: true };
+  dialog.showModal();
+}
+
+async function fixDns(hostname) {
+  await api(`/api/dns/fix/${encodeURIComponent(hostname)}`, { method: "POST" });
+  toast("DNS 已修复");
+  await loadRoutes();
+}
+
+async function loadAudit() {
+  const data = await api("/api/audit");
+  const list = document.getElementById("audit-list");
+  list.replaceChildren();
+  for (const item of (data.items || []).slice().reverse()) {
+    const li = document.createElement("li");
+    li.textContent = `${new Date(item.ts * 1000).toLocaleString()} ${item.action} ${item.detail}`;
+    list.append(li);
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const setupForm = document.getElementById("setup-form");
+  if (setupForm) {
+    setupForm.onsubmit = async (event) => {
+      event.preventDefault();
+      try {
+        await api("/api/setup", { method: "POST", body: JSON.stringify({
+          setup_token: setupForm.setup_token.value,
+          password: setupForm.password.value,
+          password_confirm: setupForm.password_confirm.value,
+        }) });
+        location.href = "/";
+      } catch (err) {
+        const el = document.getElementById("form-error");
+        el.textContent = err.message;
+        el.hidden = false;
+      }
+    };
+    return;
+  }
+
+  const loginForm = document.getElementById("login-form");
+  if (loginForm) {
+    loginForm.onsubmit = async (event) => {
+      event.preventDefault();
+      try {
+        await api("/api/login", { method: "POST", body: JSON.stringify({ password: loginForm.password.value }) });
+        location.href = "/";
+      } catch (err) {
+        const el = document.getElementById("form-error");
+        el.textContent = err.message;
+        el.hidden = false;
+      }
+    };
+    return;
+  }
+
+  loadRoutes().catch(() => {});
+  loadAudit().catch(() => {});
+
+  document.getElementById("add-route").onclick = () => openEditor();
+  document.getElementById("editor-cancel").onclick = () => document.getElementById("editor-dialog").close();
+  document.getElementById("hostname").oninput = previewPlan;
+  document.getElementById("service").oninput = previewPlan;
+  document.getElementById("editor-form").onsubmit = async (event) => {
+    event.preventDefault();
+    const payload = {
+      hostname: document.getElementById("hostname").value.trim(),
+      service: document.getElementById("service").value.trim(),
+      old_hostname: document.getElementById("old-hostname").value.trim() || null,
+    };
+    try {
+      const method = payload.old_hostname ? "PUT" : "POST";
+      const path = payload.old_hostname ? `/api/routes/${encodeURIComponent(payload.old_hostname)}` : "/api/routes";
+      await api(path, { method, body: JSON.stringify(payload) });
+      document.getElementById("editor-dialog").close();
+      toast("操作完成");
+      await loadRoutes();
+      await loadAudit();
+    } catch (err) {
+      const el = document.getElementById("editor-error");
+      el.textContent = err.message;
+      el.hidden = false;
+    }
+  };
+
+  document.getElementById("confirm-dialog").addEventListener("close", async () => {
+    if (document.getElementById("confirm-dialog").returnValue !== "delete" || !state.editing?.deleting) return;
+    try {
+      await api(`/api/routes/${encodeURIComponent(state.editing.hostname)}`, { method: "DELETE" });
+      toast("已删除");
+      await loadRoutes();
+      await loadAudit();
+    } catch (err) {
+      toast(err.message);
+    } finally {
+      state.editing = null;
+      document.getElementById("confirm-dialog").returnValue = "";
+    }
+  });
+
+  document.getElementById("restart-service").onclick = async () => {
+    await api("/api/service/restart", { method: "POST" });
+    toast("已重建服务");
+    await loadRoutes();
+  };
+  document.getElementById("rollback-last").onclick = async () => {
+    await api("/api/rollback/last", { method: "POST" });
+    toast("已回滚");
+    await loadRoutes();
+    await loadAudit();
+  };
+});

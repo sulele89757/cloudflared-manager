@@ -2,10 +2,13 @@ from __future__ import annotations
 
 import json
 from dataclasses import asdict
+from pathlib import Path
 from typing import Any
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
 from .audit import AuditLog
@@ -25,6 +28,8 @@ from .operations import OperationService
 
 
 COOKIE_NAME = "cloudflared_manager_session"
+TEMPLATES_DIR = Path(__file__).parent / "templates"
+STATIC_DIR = Path(__file__).parent / "static"
 
 
 class SetupPayload(BaseModel):
@@ -65,6 +70,8 @@ def create_app(
     )
 
     app = FastAPI(title="Cloudflared Manager", version="0.1.0")
+    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+    templates = Jinja2Templates(directory=TEMPLATES_DIR)
 
     def require_user(request: Request) -> str:
         username = sessions.verify(request.cookies.get(COOKIE_NAME, ""))
@@ -88,6 +95,20 @@ def create_app(
             "authenticated": bool(sessions.verify(request.cookies.get(COOKIE_NAME, ""))),
             "setup_complete": is_setup_complete(settings.data_dir),
         }
+
+    @app.get("/")
+    def index_page(request: Request):
+        return templates.TemplateResponse(
+            request, "index.html", {"tunnel_id": settings.tunnel_id}
+        )
+
+    @app.get("/setup")
+    def setup_page(request: Request):
+        return templates.TemplateResponse(request, "setup.html")
+
+    @app.get("/login")
+    def login_page(request: Request):
+        return templates.TemplateResponse(request, "login.html")
 
     @app.post("/api/setup")
     def setup(payload: SetupPayload) -> JSONResponse:

@@ -1,0 +1,60 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f6f7f9;
+  --panel: #fff;
+  --text: #1f2937;
+  --muted: #6b7280;
+  --border: #d1d5db;
+  --accent: #2563eb;
+  --danger: #b91c1c;
+  --ok: #15803d;
+  --warn: #b45309;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--text); background: var(--bg); line-height: 1.5; }
+h1, h2 { line-height: 1.2; }
+.topbar { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; padding: 1rem 1.5rem; background: var(--panel); border-block-end: 1px solid var(--border); }
+.topbar h1 { margin: 0; font-size: 1.35rem; }
+.topbar-status, .topbar-actions { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+.status { color: var(--muted); }
+main { padding: 1.5rem; max-inline-size: 1200px; margin-inline: auto; }
+.card, .audit-panel, dialog { background: var(--panel); border: 1px solid var(--border); border-radius: .75rem; padding: 1rem; }
+.table-wrapper { overflow: auto; max-inline-size: 100%; max-block-size: min(560px, 75vh); container-type: inline-size; background: var(--panel); border: 1px solid var(--border); border-radius: .75rem; }
+table { border-collapse: separate; border-spacing: 0; inline-size: 100%; }
+caption { text-align: start; padding: .75rem; font-weight: 650; }
+th, td { padding: .7rem .8rem; text-align: start; border-block-end: 1px solid var(--border); white-space: nowrap; }
+thead th { position: sticky; inset-block-start: 0; z-index: 1; background: var(--panel); }
+tbody th { position: sticky; inset-inline-start: 0; z-index: 1; background: var(--panel); }
+.dns-ok { color: var(--ok); }
+.dns-fail, .dns-unknown { color: var(--warn); }
+.form-grid { display: grid; gap: .5rem; }
+.form-grid label { font-weight: 600; }
+.form-grid input { inline-size: 100%; padding: .55rem .7rem; border: 1px solid var(--border); border-radius: .5rem; }
+button { border: 1px solid var(--border); background: var(--panel); color: var(--text); border-radius: .5rem; padding: .5rem .8rem; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button.danger { color: var(--danger); }
+menu { display: flex; justify-content: flex-end; gap: .5rem; padding: 0; margin: 0; }
+.fixed-note { background: color-mix(in srgb, var(--accent) 8%, transparent); border-radius: .5rem; padding: .6rem; }
+.fixed-note p { margin: 0 0 .4rem; }
+.fixed-note ol { margin: 0; padding-inline-start: 1.25rem; }
+.error { color: var(--danger); }
+.auth-page { max-inline-size: 420px; margin: 4rem auto; padding: 0 1rem; }
+.audit-panel { margin-block-start: 1rem; }
+.toast { position: fixed; inset-block-end: 1rem; inset-inline-end: 1rem; background: var(--text); color: var(--bg); padding: .7rem 1rem; border-radius: .5rem; }
+.visually-hidden:where(:not(:focus-within, :active)) { position: absolute !important; clip-path: inset(50%) !important; overflow: hidden !important; inline-size: 1px !important; block-size: 1px !important; margin: -1px !important; padding: 0 !important; border: 0 !important; white-space: nowrap !important; }
+
+dialog:modal { overscroll-behavior: contain; }
+dialog::backdrop { overflow: hidden; overscroll-behavior: contain; background: rgb(0 0 0 / .45); }
+dialog[open] { inline-size: min(36rem, calc(100vw - 2rem)); }
+
+@container (width < 620px) {
+  table, thead, tbody, tr, th, td { display: block; }
+  thead { display: none; }
+  tr { margin-block-end: .8rem; border: 1px solid var(--border); border-radius: .5rem; }
+  tbody th { position: sticky; inset-block-start: 0; background: var(--panel); }
+  td::before { font-weight: 650; margin-inline-end: .4rem; }
+  td:nth-child(2)::before { content: "内网地址: "; }
+  td:nth-child(3)::before { content: "DNS: "; }
+  td:nth-child(4)::before { content: "操作: "; }
+}
