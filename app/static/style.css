@@ -41,6 +41,8 @@ menu { display: flex; justify-content: flex-end; gap: .5rem; padding: 0; margin:
 .error { color: var(--danger); }
 .auth-page { max-inline-size: 420px; margin: 4rem auto; padding: 0 1rem; }
 .audit-panel { margin-block-start: 1rem; }
+.tunnel-banner { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; justify-content: space-between; margin: 0 1.5rem; padding: .75rem 1rem; border: 1px solid var(--warn); border-radius: .5rem; color: var(--warn); background: color-mix(in srgb, var(--warn) 10%, var(--panel)); }
+.tunnel-banner[hidden] { display: none; }
 .toast { position: fixed; inset-block-end: 1rem; inset-inline-end: 1rem; background: var(--text); color: var(--bg); padding: .7rem 1rem; border-radius: .5rem; }
 .visually-hidden:where(:not(:focus-within, :active)) { position: absolute !important; clip-path: inset(50%) !important; overflow: hidden !important; inline-size: 1px !important; block-size: 1px !important; margin: -1px !important; padding: 0 !important; border: 0 !important; white-space: nowrap !important; }
 
