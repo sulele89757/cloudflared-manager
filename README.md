@@ -4,6 +4,11 @@
 
 ## 部署
 
+本仓库提供两种部署方式：
+
+- `docker-compose.yml`：本地构建镜像，适合开发或没有 GHCR 访问需求的场景。
+- `docker-compose.ghcr.yml`：直接使用 GHCR 官方镜像，适合 NAS 上部署。默认使用 `latest`，可通过 `.env` 中的 `CLOUDFLARED_MANAGER_IMAGE` 固定版本。
+
 1. 复制 `.env.example` 为 `.env`，填写 `CF_API_TOKEN`、`PANEL_SETUP_TOKEN` 等变量。
 2. 确认 `.env` 中的 cloudflared 路径指向飞牛上的实际项目目录。
 3. 执行 `docker compose up -d --build`。

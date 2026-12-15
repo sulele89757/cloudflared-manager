@@ -1,0 +1,18 @@
+services:
+  cloudflared-manager:
+    image: ${CLOUDFLARED_MANAGER_IMAGE:-ghcr.io/sulele89757/cloudflared-manager:latest}
+    container_name: cloudflared-manager
+    restart: unless-stopped
+    user: "0:0"
+    env_file: .env
+    ports:
+      - "127.0.0.1:8066:8066"
+    volumes:
+      - ./data:/app/data
+      - /vol1/1000/docker/other-services:/vol1/1000/docker/other-services:rw
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      CLOUDFLARED_PROJECT_DIR: /vol1/1000/docker/other-services
+      CLOUDFLARED_COMPOSE_FILE: /vol1/1000/docker/other-services/docker-compose.yml
+      CLOUDFLARED_CONFIG_FILE: /vol1/1000/docker/other-services/cloudflared/config.yml
+      CLOUDFLARED_CONTAINER: other-tunnel
