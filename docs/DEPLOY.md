@@ -26,20 +26,20 @@ CF_API_TOKEN=你的Cloudflare API Token
 CF_ZONE_NAME=685881.xyz
 PANEL_SETUP_TOKEN=一个随机长字符串
 
-CLOUDFLARED_PROJECT_DIR=/vol1/1000/docker/other-services
-CLOUDFLARED_COMPOSE_FILE=/vol1/1000/docker/other-services/docker-compose.yml
-CLOUDFLARED_CONFIG_FILE=/vol1/1000/docker/other-services/cloudflared/config.yml
-CLOUDFLARED_CONTAINER=other-tunnel
+CLOUDFLARED_PROJECT_DIR=/vol1/1000/docker/cloudflared-manager
+CLOUDFLARED_COMPOSE_FILE=/vol1/1000/docker/cloudflared-manager/docker-compose.ghcr.yml
+CLOUDFLARED_CONFIG_FILE=/vol1/1000/docker/cloudflared-manager/cloudflared/config.yml
+CLOUDFLARED_CONTAINER=cloudflared
 TUNNEL_ID=1187d18f-6ae0-41a1-bb0a-ba6df0b4e5c7
 PORT=8066
 ```
 
-`docker-compose.yml` 会把容器内路径覆盖为 `/host/cloudflared/...`，无需手动改这些路径为容器内路径。
+项目目录会挂到容器内相同绝对路径，确保 compose 里的相对 bind mount 能按宿主路径解析。
 
 ## 3. 启动
 
 ```bash
-docker compose up -d --build
+docker compose -f docker-compose.ghcr.yml up -d
 ```
 
 面板默认映射：
@@ -55,6 +55,30 @@ docker compose up -d --build
 ```
 
 更推荐放在反向代理之后，而不是直接暴露。
+
+## 3.1 从旧 cloudflared 项目迁移
+
+新项目已经包含 `cloudflared` 服务，目标是替代旧的 `other-tunnel`。迁移前先复制配置：
+
+```bash
+mkdir -p /vol1/1000/docker/cloudflared-manager/cloudflared
+cp /vol1/1000/docker/other-services/cloudflared/config.yml /vol1/1000/docker/cloudflared-manager/cloudflared/config.yml
+cp /vol1/1000/docker/other-services/cloudflared/1187d18f-6ae0-41a1-bb0a-ba6df0b4e5c7.json /vol1/1000/docker/cloudflared-manager/cloudflared/
+```
+
+务必先停旧容器，避免同一 tunnel UUID 被两个 connector 同时连接：
+
+```bash
+docker compose -f /vol1/1000/docker/other-services/docker-compose.yml down
+```
+
+然后再启动新项目：
+
+```bash
+docker compose -f docker-compose.ghcr.yml up -d
+```
+
+在面板顶部确认 cloudflared 容器状态为运行中；如果显示三方校验失败，按提示修正 `cloudflared/config.yml` 或 credentials JSON 后点“重新检测”。
 
 ## 4. 首次设置
 

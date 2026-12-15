@@ -1,6 +1,6 @@
 # Cloudflared Manager
 
-飞牛 NAS 上运行的 Cloudflare Tunnel 管理面板。
+飞牛 NAS 上运行的 Cloudflare Tunnel 管理面板，已集成 `cloudflared` 服务：同一个 Compose 同时启动管理器与官方 cloudflared 容器，可直接替代旧的独立 cloudflared 项目。
 
 ## 部署
 
@@ -11,7 +11,7 @@
 
 1. 复制 `.env.example` 为 `.env`，填写 `CF_API_TOKEN`、`PANEL_SETUP_TOKEN` 等变量。
 2. 确认 `.env` 中的 cloudflared 路径指向飞牛上的实际项目目录。
-3. 执行 `docker compose up -d --build`。
+3. 执行 `docker compose -f docker-compose.ghcr.yml up -d`（本地开发可用 `docker-compose.yml`）。
 4. 首次打开 `http://<NAS_IP>:8066/setup`，输入 `.env` 里的 Setup Token 并设置管理员密码。
 
 面板容器挂载 Docker socket，等价于宿主 root 级 Docker 权限；请只在可信的 NAS 环境内使用。
