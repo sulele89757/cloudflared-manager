@@ -7,7 +7,7 @@
     <span class="tiny-mark">Tiny</span>
   </div>
 
-  <div class="link-band" role="group" aria-label="链路状态">
+  <div class="link-band" role="img" aria-label="链路结构：Cloudflare Edge → Tunnel → Local Port">
     <span class="link-node"><span class="link-dot bg-signal" aria-hidden="true"></span>Cloudflare Edge</span>
     <span class="link-line bg-signal/50" aria-hidden="true"></span>
     <span class="link-node"><span class="link-dot bg-ink/25" aria-hidden="true"></span>Tunnel</span>
@@ -34,12 +34,12 @@
 </div>
 
 <main id="main-content" tabindex="-1" class="ledger-main">
-  <section aria-labelledby="routes-caption" class="ledger-section">
+  <section aria-labelledby="routes-heading" class="ledger-section">
     <div class="section-heading">
       <h2 id="routes-heading">路由账本</h2>
       <p>按行读取域名、内网地址与 DNS 状态</p>
     </div>
-    <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="routes-caption">
+    <div class="table-wrapper" tabindex="0" role="region" aria-label="路由表格滚动区域">
       <table class="ledger-table font-mono">
         <caption id="routes-caption" class="visually-hidden">路由账本 · 当前路由与 DNS 状态</caption>
         <thead>

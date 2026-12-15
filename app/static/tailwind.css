@@ -25,6 +25,7 @@
   body {
     margin: 0;
     min-block-size: 100vh;
+    min-block-size: 100dvh;
     background: var(--paper);
     color: var(--ink);
     font-family: var(--font-sans);
@@ -206,6 +207,7 @@
     overflow: auto;
     max-inline-size: 100%;
     max-block-size: min(560px, 75vh);
+    max-block-size: min(560px, 75dvh);
     container-type: inline-size;
     background: var(--surface);
     border: 1px solid var(--border);
@@ -282,6 +284,17 @@
 
   .ledger-table tbody button[data-action="delete"] {
     color: var(--state-danger);
+  }
+
+  .ledger-table tbody td:nth-child(2) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .service-url {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    word-break: break-word;
   }
 
   .audit-panel {
@@ -373,7 +386,7 @@
   }
 
   .form-control::placeholder {
-    color: #94a3b8;
+    color: #64748b;
   }
 
   .form-control:focus-visible {
@@ -422,6 +435,7 @@
     display: grid;
     place-items: center;
     min-block-size: 100vh;
+    min-block-size: 100dvh;
     padding: 2rem 1rem;
   }
 
@@ -513,6 +527,7 @@
   .ledger-table td {
     display: flex;
     gap: 0.5rem;
+    min-inline-size: 0;
   }
 
   .ledger-table td::before {

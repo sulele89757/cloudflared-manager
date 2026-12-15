@@ -103,7 +103,7 @@ def test_index_has_link_status_band(tmp_path):
         html = client.get("/").text
 
     assert 'class="link-band"' in html
-    assert 'role="group" aria-label="链路状态"' in html
+    assert 'role="img" aria-label="链路结构：Cloudflare Edge → Tunnel → Local Port"' in html
     assert "Cloudflare Edge" in html
     assert "Local Port" in html
 

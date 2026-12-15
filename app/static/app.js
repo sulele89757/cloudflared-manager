@@ -46,7 +46,7 @@ async function loadRoutes() {
     const tr = document.createElement("tr");
     tr.innerHTML = `
       <th scope="row">${escapeHtml(route.hostname)}</th>
-      <td>${escapeHtml(route.service)}</td>
+      <td><span class="service-url">${escapeHtml(route.service)}</span></td>
       <td>${dnsLabel(route.dns_status)}</td>
       <td>
         <button type="button" data-action="edit">编辑</button>
